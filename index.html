@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>for my girl ❤️</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #030305;
+      background-image: radial-gradient(circle at 50% 46%, #1d0714 0%, #09040a 50%, #030305 100%);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.72) 100%);
+      z-index: 2;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Стартовый экран */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      padding-top: env(safe-area-inset-top, 24px);
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+      background: radial-gradient(circle at 50% 46%, rgba(36, 9, 24, 0.94) 0%, rgba(3, 3, 5, 0.98) 82%);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+      will-change: opacity, transform;
+    }
+    #intro-screen.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .intro-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #fff;
+      text-shadow: 0 0 22px rgba(255, 75, 140, 0.65);
+      margin-bottom: 12px;
+      animation: floatText 3s ease-in-out infinite;
+    }
+    .intro-heart {
+      display: inline-block;
+      animation: pulseHeart 1.3s ease-in-out infinite;
+    }
+    .intro-subtitle {
+      font-size: 15px;
+      color: rgba(255, 225, 238, 0.72);
+      margin-bottom: 34px;
+      max-width: 280px;
+      line-height: 1.45;
+    }
+    .action-btn {
+      padding: 15px 44px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #fff;
+      background: linear-gradient(135deg, #ff2e7e 0%, #c81d62 100%);
+      border: 1px solid rgba(255, 160, 200, 0.38);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(255, 46, 126, 0.4);
+      transition: transform 0.14s ease;
+      outline: none;
+    }
+    .action-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Кнопка звука в правом верхнем углу */
+    #mute-btn {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      right: 16px;
+      z-index: 18;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 160, 200, 0.25);
+      color: #fff;
+      font-size: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Нижний UI */
+    #bottom-ui {
+      position: fixed;
+      bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      will-change: opacity, transform;
+    }
+    #bottom-ui.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #bottom-ui .action-btn {
+      pointer-events: auto;
+      padding: 13px 40px;
+      font-size: 15px;
+      background: rgba(215, 32, 102, 0.34);
+      border: 1px solid rgba(255, 110, 168, 0.48);
+      box-shadow: 0 6px 20px rgba(255, 46, 126, 0.25);
+    }
+    .tap-hint {
+      font-size: 13px;
+      color: rgba(255, 220, 236, 0.62);
+      letter-spacing: 0.3px;
+    }
+
+    @keyframes pulseHeart {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+    @keyframes floatText {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Аудио-файл песни (положи song.mp3 рядом с index.html на сервер) -->
+  <audio id="bgMusic" src="song.mp3" preload="auto" loop playsinline></audio>
+
+  <button id="mute-btn" aria-label="Звук">🔊</button>
+
+  <div id="intro-screen">
+    <div class="intro-title">for my girl <span class="intro-heart">❤️</span></div>
+    <div class="intro-subtitle">нажми на кнопку ниже, чтобы продолжить</div>
+    <button class="action-btn" id="startBtn">Начать</button>
+  </div>
+
+  <div id="bottom-ui">
+    <div class="tap-hint" id="tapHint">нажимай на цветок ✨</div>
+    <button class="action-btn" id="nextBtn">Дальше</button>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.setHeaderColor) tg.setHeaderColor('#030305');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#030305');
+    }
+
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const introScreen = document.getElementById('intro-screen');
+    const startBtn = document.getElementById('startBtn');
+    const bottomUI = document.getElementById('bottom-ui');
+    const nextBtn = document.getElementById('nextBtn');
+    const tapHint = document.getElementById('tapHint');
+    const bgMusic = document.getElementById('bgMusic');
+    const muteBtn = document.getElementById('mute-btn');
+
+    let sceneState = 'intro';
+    let sceneStartTime = 0;
+    let transitionStartTime = 0;
+
+    let width = 360, height = 640, cols = 50, rows = 60;
+    const cellW = 7.4;
+    const cellH = 10.4;
+    const TULIP_WORD = "длятебя•";
+    const HEART_WORD = "люблютебя♥";
+
+    let zbuf = new Float32Array(0);
+    let cellCh = new Uint16Array(0);
+    let cellR = new Uint8Array(0);
+    let cellG = new Uint8Array(0);
+    let cellB = new Uint8Array(0);
+    let cellBright = new Uint8Array(0);
+
+    let bgCanvas = document.createElement('canvas');
+    let bgCtx = bgCanvas.getContext('2d', { alpha: false });
+
+    let heartExtraScale = 0;
+    let heartBeatImpulse = 0;
+    let fireworkParticles = [];
+    let transitionParticles = [];
+    let lightWaves = [];
+    let bgDust = [];
+
+    function rebuildBackgroundCache() {
+      bgCanvas.width = width;
+      bgCanvas.height = height;
+      bgCtx.fillStyle = '#030305';
+      bgCtx.fillRect(0, 0, width, height);
+
+      const grad = bgCtx.createRadialGradient(
+        width * 0.5, height * 0.46, 10,
+        width * 0.5, height * 0.46, Math.max(width, height) * 0.52
+      );
+      grad.addColorStop(0, 'rgba(205, 34, 98, 0.16)');
+      grad.addColorStop(0.5, 'rgba(95, 14, 48, 0.06)');
+      grad.addColorStop(1, 'rgba(3, 3, 5, 0)');
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 0, width, height);
+    }
+
+    function initBgDust() {
+      bgDust = [];
+      for (let i = 0; i < 32; i++) {
+        bgDust.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 0.8 + Math.random() * 1.3,
+          vy: -7 - Math.random() * 13,
+          vx: (Math.random() - 0.5) * 5,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.14 + Math.random() * 0.25,
+          isPink: Math.random() > 0.35
+        });
+      }
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.floor(width / cellW);
+      rows = Math.floor(height / cellH);
+      const size = cols * rows;
+
+      zbuf = new Float32Array(size);
+      cellCh = new Uint16Array(size);
+      cellR = new Uint8Array(size);
+      cellG = new Uint8Array(size);
+      cellB = new Uint8Array(size);
+      cellBright = new Uint8Array(size);
+
+      rebuildBackgroundCache();
+      if (bgDust.length === 0) initBgDust();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function mix(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function ease(t) {
+      t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) * 0.5;
+    }
+
+    const U_STEPS = 32;
+    const V_STEPS = 24;
+    const uTable = new Float32Array(U_STEPS + 1);
+    const sinPiUTable = new Float32Array(U_STEPS + 1);
+    const profileTable = new Float32Array(U_STEPS + 1);
+    const tipPowTable = new Float32Array(U_STEPS + 1);
+
+    for (let ui = 0; ui <= U_STEPS; ui++) {
+      const u = ui / U_STEPS;
+      uTable[ui] = u;
+      sinPiUTable[ui] = Math.sin(Math.PI * u);
+      profileTable[ui] = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.80)), 0.65);
+      tipPowTable[ui] = Math.pow(u, 2.3);
+    }
+
+    const vTable = new Float32Array(V_STEPS + 1);
+    const oneMinusV2Table = new Float32Array(V_STEPS + 1);
+    const edgeHiTable = new Float32Array(V_STEPS + 1);
+    const isEdgeTable = new Uint8Array(V_STEPS + 1);
+
+    for (let vi = 0; vi <= V_STEPS; vi++) {
+      const v = (vi / V_STEPS) * 2 - 1;
+      const absV = Math.abs(v);
+      vTable[vi] = v;
+      oneMinusV2Table[vi] = 1 - v * v;
+      edgeHiTable[vi] = Math.pow(absV, 2.8) * 0.42;
+      isEdgeTable[vi] = absV > 0.85 ? 1 : 0;
+    }
+
+    const H_U_STEPS = 64;
+    const H_V_STEPS = 22;
+    const heartPoints = [];
+
+    (function buildHeartMesh() {
+      for (const side of [1, -1]) {
+        for (let ui = 0; ui < H_U_STEPS; ui++) {
+          const u = (ui / H_U_STEPS) * Math.PI * 2;
+          const sinU = Math.sin(u);
+          const hx = 16 * sinU * sinU * sinU;
+          const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+          const bx = hx * 0.068;
+          const by = -(hy + 2.2) * 0.068;
+
+          for (let vi = 1; vi <= H_V_STEPS; vi++) {
+            const v = vi / H_V_STEPS;
+            const rFactor = Math.pow(v, 0.58);
+            const x = bx * rFactor;
+            const y = by * rFactor;
+            const dome = Math.sqrt(Math.max(0, 1 - rFactor * rFactor));
+            const z = side * 0.44 * dome;
+
+            const eps = 0.015;
+            const u2 = u + eps;
+            const s2 = Math.sin(u2);
+            const hx2 = 16 * s2 * s2 * s2;
+            const hy2 = 13 * Math.cos(u2) - 5 * Math.cos(2 * u2) - 2 * Math.cos(3 * u2) - Math.cos(4 * u2);
+            const pux = hx2 * 0.068 * rFactor;
+            const puy = -(hy2 + 2.2) * 0.068 * rFactor;
+            const puz = z;
+
+            const v2 = Math.min(1, v + eps);
+            const rf2 = Math.pow(v2, 0.58);
+            const pvx = bx * rf2;
+            const pvy = by * rf2;
+            const pvz = side * 0.44 * Math.sqrt(Math.max(0, 1 - rf2 * rf2));
+
+            const dux = pux - x, duy = puy - y, duz = puz - z;
+            const dvx = pvx - x, dvy = pvy - y, dvz = pvz - z;
+
+            let nx = duy * dvz - duz * dvy;
+            let ny = duz * dvx - dux * dvz;
+            let nz = dux * dvy - duy * dvx;
+            const len = Math.hypot(nx, ny, nz) || 1;
+            nx /= len; ny /= len; nz /= len;
+            if (nz * side < 0) { nx = -nx; ny = -ny; nz = -nz; }
+
+            heartPoints.push({
+              x, y, z,
+              nx, ny, nz,
+              v,
+              edgeGlow: Math.pow(v, 3.2) * 0.45,
+              isEdge: v > 0.90 ? 1 : 0,
+              baseR: mix(235, 255, v),
+              baseG: mix(24, 92, 1 - v * 0.4),
+              baseB: mix(85, 148, v)
+            });
+          }
+        }
+      }
+    })();
+
+    const light = { x: -0.42, y: -0.68, z: 0.60 };
+    const lLen = Math.hypot(light.x, light.y, light.z);
+    light.x /= lLen; light.y /= lLen; light.z /= lLen;
+
+    function triggerLightWave(x, y) {
+      lightWaves.push({ x, y, startTime: performance.now() * 0.001 });
+    }
+
+    function spawnHeartFirework(x, y) {
+      const symbols = ['♥', '❤', '✦', 'л', 'ю', 'б', 'л', 'ю', '•'];
+      const palette = ['#ff2e7e', '#ff75ad', '#ffd1e3', '#ffffff', '#ff4d94', '#ffbe3b'];
+      const count = 42;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const speed = (i % 2 === 0 ? 105 : 62) + Math.random() * 125;
+        fireworkParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          gravity: 135 + Math.random() * 45,
+          ch: symbols[i % symbols.length],
+          color: palette[i % palette.length],
+          size: 11 + (i % 5),
+          alpha: 1.0,
+          decay: 0.72 + Math.random() * 0.4
+        });
+      }
+    }
+
+    // Нажатие на кнопку "Начать" -> запуск песни и анимации
+    startBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (sceneState !== 'intro') return;
+      sceneState = 'tulip';
+      sceneStartTime = performance.now();
+      introScreen.classList.add('hidden');
+
+      // Запускаем песню сразу по клику пользователя (разрешено политикой автоплея iOS/Android)
+      bgMusic.volume = 0.85;
+      bgMusic.play().then(() => {
+        muteBtn.style.display = 'flex';
+      }).catch(() => {
+        muteBtn.style.display = 'flex';
+        muteBtn.textContent = '🔇';
+      });
+
+      setTimeout(() => {
+        if (sceneState === 'tulip') bottomUI.classList.add('visible');
+      }, 1200);
+
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+    });
+
+    muteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (bgMusic.paused) {
+        bgMusic.play();
+        muteBtn.textContent = '🔊';
+      } else {
+        bgMusic.pause();
+        muteBtn.textContent = '🔇';
+      }
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (sceneState !== 'tulip') return;
+      sceneState = 'transition';
+      transitionStartTime = performance.now();
+
+      transitionParticles = [];
+      const size = cols * rows;
+      for (let idx = 0; idx < size; idx++) {
+        if (zbuf[idx] < 1e8 && Math.random() < 0.65) {
+          const col = idx % cols;
+          const row = (idx / cols) | 0;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 22 + Math.random() * 65;
+          transitionParticles.push({
+            x: col * cellW,
+            y: row * cellH,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            phase: Math.random() * Math.PI * 2,
+            ch: String.fromCharCode(cellCh[idx]),
+            color: `rgb(${cellR[idx]},${cellG[idx]},${cellB[idx]})`,
+            alpha: 1.0,
+            decay: 0.85 + Math.random() * 0.35
+          });
+        }
+      }
+
+      nextBtn.style.display = 'none';
+      tapHint.textContent = 'нажимай на сердечко ❤️';
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (sceneState === 'intro') return;
+      const x = e.clientX;
+      const y = e.clientY;
+      triggerLightWave(x, y);
+
+      if (sceneState === 'heart') {
+        heartBeatImpulse = 0.24;
+        heartExtraScale = Math.min(0.42, heartExtraScale + 0.065);
+        spawnHeartFirework(x, y);
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      }
+    }, { passive: true });
+
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+      const nowSec = now * 0.001;
+
+      heartBeatImpulse = Math.max(0, heartBeatImpulse - dt * 0.95);
+      heartExtraScale = Math.max(0, heartExtraScale - dt * 0.08);
+
+      ctx.drawImage(bgCanvas, 0, 0);
+
+      for (let i = 0; i < bgDust.length; i++) {
+        const d = bgDust[i];
+        d.y += d.vy * dt;
+        d.x += d.vx * dt + Math.sin(nowSec * 1.2 + d.phase) * 4 * dt;
+        if (d.y < -10) { d.y = height + 10; d.x = Math.random() * width; }
+        if (d.x < -10) d.x = width + 10;
+        else if (d.x > width + 10) d.x = -10;
+
+        ctx.globalAlpha = d.alpha * (0.65 + 0.35 * Math.sin(nowSec * 2.5 + d.phase));
+        ctx.fillStyle = d.isPink ? '#ff69a5' : '#ffd8e8';
+        ctx.fillRect(d.x, d.y, d.r * 1.6, d.r * 1.6);
+      }
+      ctx.globalAlpha = 1.0;
+
+      if (sceneState === 'intro') {
+        requestAnimationFrame(loop);
+        return;
+      }
+
+      for (let i = lightWaves.length - 1; i >= 0; i--) {
+        if (nowSec - lightWaves[i].startTime >= 1.15) lightWaves.splice(i, 1);
+      }
+      const hasWaves = lightWaves.length > 0;
+      const maxWaveR = Math.max(width, height) * 0.68;
+
+      const size = cols * rows;
+      zbuf.fill(1e9);
+
+      const isPortrait = height > width;
+      const baseScreen = isPortrait ? width * 1.18 : Math.min(width, height * 0.85);
+      const centerX = width * 0.5;
+      const centerY = height * 0.46;
+
+      if (sceneState === 'tulip') {
+        const t = (now - sceneStartTime) * 0.001;
+        const bloom = ease(Math.min(1, (t - 0.15) / 4.2));
+        const yaw = t * 0.52;
+        const pitch = 0.48 + Math.sin(t * 0.7) * 0.06;
+
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const fov = baseScreen * 0.92;
+
+        const lx = light.x * cy - light.z * sy;
+        const ly = light.y;
+        const lz = light.x * sy + light.z * cy;
+
+        for (let layer = 0; layer < 2; layer++) {
+          const maxW = (layer === 0 ? 0.64 : 0.72) * (0.76 + 0.24 * bloom);
+          const cupBase = 0.34 + 0.10 * (1 - bloom);
+          const h = (layer === 0 ? 1.85 : 1.78) * (0.58 + 0.42 * bloom);
+          const tiltAngle = mix(layer === 0 ? 0.04 : 0.12, layer === 0 ? 0.52 : 0.86, bloom);
+          const cosTilt = Math.cos(tiltAngle);
+          const sinTilt = Math.sin(tiltAngle);
+          const cosHalfTilt = Math.cos(tiltAngle * 0.5);
+          const bellyScale = 0.36 - 0.12 * bloom;
+          const curlScale = 0.32 * bloom * (layer === 0 ? 0.7 : 1.15);
+          const radBase = layer === 0 ? 0.10 : 0.16;
+          const layerContrast = layer === 0 ? 1.08 : 0.94;
+
+          for (let i = 0; i < 3; i++) {
+            const phi = (2 * Math.PI * i) / 3 + layer * (Math.PI / 3);
+            const cPhi = Math.cos(phi), sPhi = Math.sin(phi);
+
+            for (let ui = 0; ui <= U_STEPS; ui++) {
+              const u = uTable[ui];
+              const sinPiU = sinPiUTable[ui];
+              const halfWidth = maxW * profileTable[ui];
+              const cupDepth = cupBase * sinPiU;
+              const distAlong = u * h;
+              const bellyAndCurl = radBase + sinPiU * bellyScale + tipPowTable[ui] * curlScale;
+
+              const baseR = mix(210, 255, u);
+              const baseG = mix(22, 102, u);
+              const baseB = mix(80, 155, u);
+
+              const duY = -cosTilt;
+              const duZ = sinTilt;
+
+              for (let vi = 0; vi <= V_STEPS; vi++) {
+                const v = vTable[vi];
+                const px = v * halfWidth;
+                const radialLocal = bellyAndCurl + cupDepth * oneMinusV2Table[vi];
+
+                const py = 0.82 - distAlong * cosTilt + radialLocal * sinTilt * 0.25;
+                const pz = distAlong * sinTilt + radialLocal * cosHalfTilt;
+
+                const wx = px * cPhi + pz * sPhi;
+                const wy = py;
+                const wz = -px * sPhi + pz * cPhi;
+
+                const x1 = wx * cy + wz * sy;
+                const z1 = -wx * sy + wz * cy;
+                const y2 = wy * cp - z1 * sp;
+                const z2 = wy * sp + z1 * cp;
+                const zCam = 3.5 + z2;
+                const scale = fov / zCam;
+
+                const col = ((centerX + x1 * scale) / cellW) | 0;
+                const row = ((centerY + y2 * scale) / cellH) | 0;
+                if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+
+                const idx = row * cols + col;
+                if (zCam < zbuf[idx]) {
+                  zbuf[idx] = zCam;
+
+                  const slopeV = -2 * v * cupDepth / (halfWidth + 0.05);
+                  let lnx = -slopeV * cosHalfTilt;
+                  let lny = duZ;
+                  let lnz = -duY;
+                  const nLen = Math.hypot(lnx, lny, lnz) || 1;
+                  lnx /= nLen; lny /= nLen; lnz /= nLen;
+
+                  const wnx = lnx * cPhi + lnz * sPhi;
+                  const wny = lny;
+                  const wnz = -lnx * sPhi + lnz * cPhi;
+
+                  const diff = Math.max(0, wnx * lx + wny * ly + wnz * lz);
+                  const nzView = -wnx * sy + wnz * cy;
+                  const rim = (1 - Math.abs(nzView)) * (1 - Math.abs(nzView)) * 0.42;
+                  let shade = (0.28 + 0.68 * diff + rim + edgeHiTable[vi]) * layerContrast;
+                  if (shade > 1.28) shade = 1.28;
+
+                  let r = (baseR * shade) | 0;
+                  let g = (baseG * shade) | 0;
+                  let b = (baseB * shade) | 0;
+                  let isFlash = 0;
+
+                  if (hasWaves) {
+                    const sx = col * cellW + cellW * 0.5;
+                    const syPix = row * cellH + cellH * 0.5;
+                    for (let wi = 0; wi < lightWaves.length; wi++) {
+                      const w = lightWaves[wi];
+                      const prog = (nowSec - w.startTime) / 1.15;
+                      const diffD = Math.abs(Math.hypot(sx - w.x, syPix - w.y) - prog * maxWaveR);
+                      if (diffD < 54) {
+                        const bell = Math.cos((diffD / 54) * 1.5708);
+                        const flash = bell * bell * Math.max(0, 1 - prog * 0.85);
+                        if (flash > 0.02) {
+                          r = mix(r, 255, flash * 0.95) | 0;
+                          g = mix(g, 248, flash * 0.95) | 0;
+                          b = mix(b, 255, flash * 0.95) | 0;
+                          if (flash > 0.25) isFlash = 1;
+                        }
+                      }
+                    }
+                  }
+
+                  cellCh[idx] = TULIP_WORD.charCodeAt((col + row * 3) % TULIP_WORD.length);
+                  cellR[idx] = r > 255 ? 255 : r;
+                  cellG[idx] = g > 255 ? 255 : g;
+                  cellB[idx] = b > 255 ? 255 : b;
+                  cellBright[idx] = (shade > 0.82 || isEdgeTable[vi] || isFlash) ? 1 : 0;
+                }
+              }
+            }
+          }
+        }
+
+        const rStamen = 0.04 + 0.16 * bloom;
+        for (let s = 0; s < 6; s++) {
+          const ang = (s / 6) * Math.PI * 2;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          for (let h = 0; h <= 10; h++) {
+            const uh = h * 0.1;
+            const wx = ca * rStamen * uh;
+            const wz = sa * rStamen * uh;
+            const wy = 0.78 - uh * (0.55 + 0.25 * bloom);
+
+            const x1 = wx * cy + wz * sy;
+            const z1 = -wx * sy + wz * cy;
+            const y2 = wy * cp - z1 * sp;
+            const z2 = wy * sp + z1 * cp;
+            const zCam = 3.5 + z2;
+            const scale = fov / zCam;
+
+            const col = ((centerX + x1 * scale) / cellW) | 0;
+            const row = ((centerY + y2 * scale) / cellH) | 0;
+            if (col >= 0 && col < cols && row >= 0 && row < rows) {
+              const idx = row * cols + col;
+              if (zCam < zbuf[idx]) {
+                zbuf[idx] = zCam;
+                cellCh[idx] = TULIP_WORD.charCodeAt((col + row * 3) % TULIP_WORD.length);
+                cellR[idx] = 255; cellG[idx] = 220; cellB[idx] = 50;
+                cellBright[idx] = 1;
+              }
+            }
+          }
+        }
+
+        drawZBufferCells(size);
+      }
+
+      else if (sceneState === 'transition') {
+        const elapsed = (now - transitionStartTime) * 0.001;
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < transitionParticles.length; i++) {
+          const p = transitionParticles[i];
+          if (p.alpha <= 0) continue;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt + Math.sin(elapsed * 5 + p.phase) * 16 * dt;
+          p.alpha -= p.decay * dt;
+          if (p.alpha > 0) {
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.ch, p.x, p.y);
+          }
+        }
+        ctx.globalAlpha = 1.0;
+
+        if (elapsed >= 1.05) {
+          sceneState = 'heart';
+          sceneStartTime = now;
+        }
+      }
+
+      else if (sceneState === 'heart') {
+        const t = (now - sceneStartTime) * 0.001;
+        const appear = ease(Math.min(1, t / 1.3));
+
+        const beatWave = Math.pow(Math.max(0, Math.sin(t * 3.8)), 8) * 0.055 +
+                         Math.pow(Math.max(0, Math.sin(t * 3.8 - 0.55)), 12) * 0.035;
+        const totalScale = (0.35 + 0.65 * appear) * (1.0 + beatWave + heartExtraScale + heartBeatImpulse);
+
+        const yaw = t * 0.85;
+        const pitch = Math.sin(t * 0.9) * 0.14;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const fov = baseScreen * totalScale * 0.92;
+
+        const lx = light.x * cy - light.z * sy;
+        const ly = light.y;
+        const lz = light.x * sy + light.z * cy;
+
+        for (let i = 0; i < heartPoints.length; i++) {
+          const pt = heartPoints[i];
+          const x1 = pt.x * cy + pt.z * sy;
+          const z1 = -pt.x * sy + pt.z * cy;
+          const y2 = pt.y * cp - z1 * sp;
+          const z2 = pt.y * sp + z1 * cp;
+          const zCam = 3.5 + z2;
+          const scale = fov / zCam;
+
+          const col = ((centerX + x1 * scale) / cellW) | 0;
+          const row = ((centerY + y2 * scale) / cellH) | 0;
+          if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+
+          const idx = row * cols + col;
+          if (zCam < zbuf[idx]) {
+            zbuf[idx] = zCam;
+
+            const diff = Math.max(0, pt.nx * lx + pt.ny * ly + pt.nz * lz);
+            const nzView = -pt.nx * sy + pt.nz * cy;
+            const rim = (1 - Math.abs(nzView)) * (1 - Math.abs(nzView)) * 0.45;
+            let shade = 0.30 + 0.68 * diff + rim + pt.edgeGlow;
+            if (shade > 1.32) shade = 1.32;
+
+            let r = (pt.baseR * shade) | 0;
+            let g = (pt.baseG * shade) | 0;
+            let b = (pt.baseB * shade) | 0;
+            let isFlash = 0;
+
+            if (hasWaves) {
+              const sx = col * cellW + cellW * 0.5;
+              const syPix = row * cellH + cellH * 0.5;
+              for (let wi = 0; wi < lightWaves.length; wi++) {
+                const w = lightWaves[wi];
+                const prog = (nowSec - w.startTime) / 1.15;
+                const diffD = Math.abs(Math.hypot(sx - w.x, syPix - w.y) - prog * maxWaveR);
+                if (diffD < 54) {
+                  const bell = Math.cos((diffD / 54) * 1.5708);
+                  const flash = bell * bell * Math.max(0, 1 - prog * 0.85);
+                  if (flash > 0.02) {
+                    r = mix(r, 255, flash * 0.95) | 0;
+                    g = mix(g, 248, flash * 0.95) | 0;
+                    b = mix(b, 255, flash * 0.95) | 0;
+                    if (flash > 0.25) isFlash = 1;
+                  }
+                }
+              }
+            }
+
+            cellCh[idx] = HEART_WORD.charCodeAt((col + row * 3) % HEART_WORD.length);
+            cellR[idx] = r > 255 ? 255 : r;
+            cellG[idx] = g > 255 ? 255 : g;
+            cellB[idx] = b > 255 ? 255 : b;
+            cellBright[idx] = (shade > 0.84 || pt.isEdge || isFlash) ? 1 : 0;
+          }
+        }
+
+        drawZBufferCells(size);
+      }
+
+      if (fireworkParticles.length > 0) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+          const p = fireworkParticles[i];
+          p.vx *= 0.965;
+          p.vy = p.vy * 0.965 + p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.alpha -= p.decay * dt;
+
+          if (p.alpha <= 0) {
+            fireworkParticles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.alpha;
+          ctx.font = `bold ${p.size}px "Courier New", monospace`;
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    function drawZBufferCells(size) {
+      ctx.font = 'bold 10px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let idx = 0; idx < size; idx++) {
+        if (zbuf[idx] >= 1e8) continue;
+        const col = idx % cols;
+        const row = (idx / cols) | 0;
+        const px = col * cellW + cellW * 0.5;
+        const py = row * cellH + cellH * 0.5;
+        const ch = String.fromCharCode(cellCh[idx]);
+        const r = cellR[idx], g = cellG[idx], b = cellB[idx];
+
+        if (cellBright[idx]) {
+          ctx.fillStyle = `rgba(${r},${g},${b},0.32)`;
+          ctx.fillText(ch, px - 0.8, py);
+          ctx.fillText(ch, px + 0.8, py);
+        }
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillText(ch, px, py);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
