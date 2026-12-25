@@ -2,8 +2,8 @@ import asyncio
 from telethon import TelegramClient, events, Button
 
 # Данные твоего аккаунта Telegram (взять на https://my.telegram.org)
-API_ID = 17349
-API_HASH = "344583e45741c457fe1862106095a5eb"
+API_ID = 37482868
+API_HASH = "326dc7572817f4caef010d8682e20387"
 
 # Токен бота из @BotFather и ссылка на твой сайт с index.html и song.mp3
 BOT_TOKEN = "9118886587:AAH8zKpiktQched_mueXc_Qrl_Fz6YlGgpM"
